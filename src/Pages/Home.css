@@ -1,0 +1,77 @@
+
+.home {
+  min-height: 100vh;
+}
+
+.hero {
+  background-color: #f2edf8;
+  padding: 90px 10%;
+  text-align: center;
+}
+
+.hero h1 {
+  font-size: 48px;
+  color: #35244f;
+  line-height: 1.2;
+  margin-bottom: 20px;
+}
+
+.hero p {
+  max-width: 600px;
+  margin: 0 auto 30px;
+  color: #666666;
+  font-size: 17px;
+  line-height: 1.7;
+}
+
+.hero-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+}
+
+.hero-buttons button {
+  padding: 13px 24px;
+  border: none;
+  border-radius: 8px;
+  background-color: #49336b;
+  color: white;
+  cursor: pointer;
+  font-size: 15px;
+}
+
+.hero-buttons button:hover {
+  background-color: #684a91;
+}
+
+.latest-books {
+  padding: 50px 10%;
+}
+
+.latest-books h2 {
+  color: #35244f;
+  font-size: 28px;
+}
+
+.latest-books .oglasi-title {
+  color: #f2edf8;
+}
+
+.books-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 25px;
+  margin-top: 30px;
+}
+
+@media (max-width: 1000px) {
+  .books-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .books-grid {
+    grid-template-columns: 1fr;
+  }
+}
