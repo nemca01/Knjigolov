@@ -10,6 +10,7 @@ export function formatBook(row: RowDataPacket) {
     condition: row.book_condition,
     price: row.price,
     image: row.image_url ? `${process.env.PUBLIC_URL}/uploads/${row.image_url}` : null,
+    status: row.status,
     ownerId: row.owner_id,
     ownerName: `${row.first_name} ${row.last_name}`,
   };

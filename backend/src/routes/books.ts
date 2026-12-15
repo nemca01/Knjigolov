@@ -3,8 +3,10 @@ import type { Request, Response, NextFunction } from "express";
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { db } from "../db.js";
 import { formatBook } from "../formatBook.js";
+import { formatRequest } from "../formatRequest.js";
 import { requireAuth } from "../middleware/requireAuth.js";
 import { upload, deleteImage } from "../upload.js";
+import { findRequest } from "./requests.js";
 
 const router = Router();
 
@@ -65,9 +67,59 @@ async function loadOwnBook(req: Request, res: Response, next: NextFunction) {
   next();
 }
 
+function readNumber(value: unknown) {
+  const text = String(value ?? "").trim();
+  return text === "" ? null : Number(text);
+}
+
+function isValidPrice(price: number | null) {
+  return price === null || (Number.isInteger(price) && price >= 0);
+}
+
+function escapeLike(text: string) {
+  return text.replace(/[\\%_]/g, "\\$&");
+}
+
 router.get("/", async (req, res) => {
+  const q = String(req.query.q ?? "").trim();
+  const year = readNumber(req.query.year);
+  const minPrice = readNumber(req.query.minPrice);
+  const maxPrice = readNumber(req.query.maxPrice);
+
+  if (year !== null && ![1, 2, 3].includes(year)) {
+    res.status(400).json({ message: "Izaberi godinu studija (1, 2 ili 3)." });
+    return;
+  }
+  if (!isValidPrice(minPrice) || !isValidPrice(maxPrice)) {
+    res.status(400).json({ message: "Cena u filteru mora biti ceo broj, 0 ili veći." });
+    return;
+  }
+
+  const conditions: string[] = [];
+  const params: (string | number)[] = [];
+
+  if (q) {
+    conditions.push("(books.title LIKE ? OR books.subject LIKE ?)");
+    params.push(`%${escapeLike(q)}%`, `%${escapeLike(q)}%`);
+  }
+  if (year !== null) {
+    conditions.push("books.year = ?");
+    params.push(year);
+  }
+  if (minPrice !== null) {
+    conditions.push("COALESCE(books.price, 0) >= ?");
+    params.push(minPrice);
+  }
+  if (maxPrice !== null) {
+    conditions.push("COALESCE(books.price, 0) <= ?");
+    params.push(maxPrice);
+  }
+
+  const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+
   const [rows] = await db.query<RowDataPacket[]>(
-    `${SELECT_BOOKS} ORDER BY books.created_at DESC, books.id DESC`,
+    `${SELECT_BOOKS} ${where} ORDER BY books.created_at DESC, books.id DESC`,
+    params,
   );
   res.json(rows.map(formatBook));
 });
@@ -140,6 +192,46 @@ router.post("/:id/image", requireAuth, loadOwnBook, upload.single("image"), asyn
   await deleteImage(res.locals.book.image_url);
 
   res.json(formatBook(await findBook(res.locals.book.id)));
+});
+
+router.post("/:id/requests", requireAuth, async (req, res) => {
+  const id = Number(req.params.id);
+  const book = Number.isInteger(id) ? await findBook(id) : undefined;
+
+  if (!book) {
+    res.status(404).json({ message: "Oglas nije pronađen." });
+    return;
+  }
+  if (book.owner_id === res.locals.userId) {
+    res.status(400).json({ message: "Ne možeš poslati zahtev za svoj oglas." });
+    return;
+  }
+  if (book.status === "reserved") {
+    res.status(409).json({ message: "Knjiga je već rezervisana." });
+    return;
+  }
+
+  const message = String(req.body?.message ?? "").trim();
+  if (message.length > 500) {
+    res.status(400).json({ message: "Poruka može imati najviše 500 karaktera." });
+    return;
+  }
+
+  const [existing] = await db.query<RowDataPacket[]>(
+    "SELECT id FROM requests WHERE book_id = ? AND requester_id = ? AND status = 'pending'",
+    [book.id, res.locals.userId],
+  );
+  if (existing.length > 0) {
+    res.status(409).json({ message: "Već si poslao zahtev za ovu knjigu." });
+    return;
+  }
+
+  const [insert] = await db.query<ResultSetHeader>(
+    "INSERT INTO requests (book_id, requester_id, message) VALUES (?, ?, ?)",
+    [book.id, res.locals.userId, message || null],
+  );
+
+  res.status(201).json(formatRequest(await findRequest(insert.insertId)));
 });
 
 router.delete("/:id/image", requireAuth, loadOwnBook, async (req, res) => {
