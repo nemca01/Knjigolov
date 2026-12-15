@@ -1,3 +1,4 @@
+DROP TABLE IF EXISTS requests;
 DROP TABLE IF EXISTS books;
 DROP TABLE IF EXISTS users;
 
@@ -22,7 +23,19 @@ CREATE TABLE books (
   book_condition VARCHAR(20) NOT NULL,
   price INT NULL,
   image_url VARCHAR(255) NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'available',
   owner_id INT NOT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE requests (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  book_id INT NOT NULL,
+  requester_id INT NOT NULL,
+  message VARCHAR(500) NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'pending',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE,
+  FOREIGN KEY (requester_id) REFERENCES users(id) ON DELETE CASCADE
 );
