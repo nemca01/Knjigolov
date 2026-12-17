@@ -8,6 +8,8 @@ import authRouter from "./routes/auth.js";
 import booksRouter from "./routes/books.js";
 import usersRouter from "./routes/users.js";
 import requestsRouter from "./routes/requests.js";
+import subjectsRouter from "./routes/subjects.js";
+import adminRouter from "./routes/admin.js";
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -25,6 +27,8 @@ app.use("/api/auth", authRouter);
 app.use("/api/books", booksRouter);
 app.use("/api/users", usersRouter);
 app.use("/api/requests", requestsRouter);
+app.use("/api/subjects", subjectsRouter);
+app.use("/api/admin", adminRouter);
 
 app.use((err: Error & { type?: string }, req: Request, res: Response, next: NextFunction) => {
   if (err.type === "entity.parse.failed") {

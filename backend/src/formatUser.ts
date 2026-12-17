@@ -9,5 +9,6 @@ export function formatUser(row: RowDataPacket) {
     index: row.student_index ?? "",
     year: row.year,
     photo: row.photo_url ? `${process.env.PUBLIC_URL}/uploads/${row.photo_url}` : null,
+    role: row.role,
   };
 }

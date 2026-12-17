@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import type { RowDataPacket } from "mysql2";
 import { db } from "../db.js";
 import { formatUser } from "../formatUser.js";
+import { formatRating } from "../formatRating.js";
 import { requireAuth } from "../middleware/requireAuth.js";
 import { upload, deleteImage } from "../upload.js";
 
@@ -28,6 +29,39 @@ async function findUser(id: number) {
   const [rows] = await db.query<RowDataPacket[]>("SELECT * FROM users WHERE id = ?", [id]);
   return rows[0];
 }
+
+const SELECT_RATINGS = `
+  SELECT ratings.*, rater.first_name AS rater_first_name, rater.last_name AS rater_last_name
+  FROM ratings
+  JOIN users AS rater ON rater.id = ratings.rater_id
+`;
+
+export async function findRating(id: number) {
+  const [rows] = await db.query<RowDataPacket[]>(`${SELECT_RATINGS} WHERE ratings.id = ?`, [id]);
+  return rows[0];
+}
+
+router.get("/:id/ratings", async (req, res) => {
+  const id = Number(req.params.id);
+  const user = Number.isInteger(id) ? await findUser(id) : undefined;
+
+  if (!user) {
+    res.status(404).json({ message: "Korisnik ne postoji." });
+    return;
+  }
+
+  const [rows] = await db.query<RowDataPacket[]>(
+    `${SELECT_RATINGS} WHERE ratings.rated_id = ? ORDER BY ratings.created_at DESC, ratings.id DESC`,
+    [user.id],
+  );
+  const [summary] = await db.query<RowDataPacket[]>(
+    "SELECT ROUND(AVG(score), 1) AS average FROM ratings WHERE rated_id = ?",
+    [user.id],
+  );
+  const average = summary[0].average === null ? null : Number(summary[0].average);
+
+  res.json({ average, count: rows.length, ratings: rows.map(formatRating) });
+});
 
 router.use(requireAuth, loadUser);
 

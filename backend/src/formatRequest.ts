@@ -7,6 +7,8 @@ export function formatRequest(row: RowDataPacket) {
     id: row.id,
     status: row.status,
     message: row.message,
+    ratedByRequester: Boolean(row.rated_by_requester),
+    ratedByOwner: Boolean(row.rated_by_owner),
     createdAt: row.created_at,
     book: {
       id: row.book_id,

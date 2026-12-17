@@ -3,6 +3,8 @@ import type { Request, Response, NextFunction } from "express";
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { db } from "../db.js";
 import { formatRequest } from "../formatRequest.js";
+import { formatRating } from "../formatRating.js";
+import { findRating } from "./users.js";
 import { requireAuth } from "../middleware/requireAuth.js";
 
 const router = Router();
@@ -17,7 +19,9 @@ const SELECT_REQUESTS = `
     requester.email AS requester_email,
     owner.first_name AS owner_first_name,
     owner.last_name AS owner_last_name,
-    owner.email AS owner_email
+    owner.email AS owner_email,
+    EXISTS (SELECT 1 FROM ratings WHERE ratings.request_id = requests.id AND ratings.rater_id = requests.requester_id) AS rated_by_requester,
+    EXISTS (SELECT 1 FROM ratings WHERE ratings.request_id = requests.id AND ratings.rater_id = books.owner_id) AS rated_by_owner
   FROM requests
   JOIN books ON books.id = requests.book_id
   JOIN users AS requester ON requester.id = requests.requester_id
@@ -83,7 +87,7 @@ router.put("/:id/accept", loadRequest, checkBookOwner, async (req, res) => {
     [request.book_id],
   );
   if (result.affectedRows === 0) {
-    res.status(409).json({ message: "Knjiga je već rezervisana." });
+    res.status(409).json({ message: "Knjiga više nije dostupna." });
     return;
   }
 
@@ -96,6 +100,50 @@ router.put("/:id/accept", loadRequest, checkBookOwner, async (req, res) => {
 router.put("/:id/reject", loadRequest, checkBookOwner, async (req, res) => {
   await db.query("UPDATE requests SET status = 'rejected' WHERE id = ?", [res.locals.request.id]);
   res.json(formatRequest(await findRequest(res.locals.request.id)));
+});
+
+router.post("/:id/rating", loadRequest, async (req, res) => {
+  const request = res.locals.request;
+  const userId = res.locals.userId;
+
+  if (userId !== request.owner_id && userId !== request.requester_id) {
+    res.status(403).json({ message: "Ovo nije tvoj zahtev." });
+    return;
+  }
+  if (request.status !== "accepted") {
+    res.status(409).json({ message: "Možeš oceniti samo posle prihvaćenog zahteva." });
+    return;
+  }
+
+  const body = req.body ?? {};
+  const score = Number(body.score);
+  const comment = String(body.comment ?? "").trim();
+
+  if (!Number.isInteger(score) || score < 1 || score > 5) {
+    res.status(400).json({ message: "Ocena mora biti ceo broj od 1 do 5." });
+    return;
+  }
+  if (comment.length > 500) {
+    res.status(400).json({ message: "Komentar može imati najviše 500 karaktera." });
+    return;
+  }
+
+  const [existing] = await db.query<RowDataPacket[]>(
+    "SELECT id FROM ratings WHERE request_id = ? AND rater_id = ?",
+    [request.id, userId],
+  );
+  if (existing.length > 0) {
+    res.status(409).json({ message: "Već si dao ocenu za ovaj zahtev." });
+    return;
+  }
+
+  const ratedId = userId === request.owner_id ? request.requester_id : request.owner_id;
+  const [insert] = await db.query<ResultSetHeader>(
+    "INSERT INTO ratings (request_id, rater_id, rated_id, score, comment) VALUES (?, ?, ?, ?, ?)",
+    [request.id, userId, ratedId, score, comment || null],
+  );
+
+  res.status(201).json(formatRating(await findRating(insert.insertId)));
 });
 
 router.delete("/:id", loadRequest, async (req, res) => {

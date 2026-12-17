@@ -5,7 +5,8 @@ export function formatBook(row: RowDataPacket) {
     id: row.id,
     title: row.title,
     author: row.author,
-    subject: row.subject,
+    subjectId: row.subject_id,
+    subject: row.subject_name,
     year: row.year,
     condition: row.book_condition,
     price: row.price,
@@ -13,5 +14,7 @@ export function formatBook(row: RowDataPacket) {
     status: row.status,
     ownerId: row.owner_id,
     ownerName: `${row.first_name} ${row.last_name}`,
+    ownerRating: row.owner_rating === null ? null : Number(row.owner_rating),
+    ownerRatingCount: row.owner_rating_count,
   };
 }

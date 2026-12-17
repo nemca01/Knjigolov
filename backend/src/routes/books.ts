@@ -13,32 +13,40 @@ const router = Router();
 const CONDITIONS = ["Kao novo", "Odlično", "Dobro", "Polovno"];
 
 const SELECT_BOOKS = `
-  SELECT books.*, users.first_name, users.last_name
+  SELECT books.*, users.first_name, users.last_name,
+    subjects.name AS subject_name,
+    subjects.year,
+    (SELECT ROUND(AVG(score), 1) FROM ratings WHERE rated_id = books.owner_id) AS owner_rating,
+    (SELECT COUNT(*) FROM ratings WHERE rated_id = books.owner_id) AS owner_rating_count
   FROM books
   JOIN users ON users.id = books.owner_id
+  JOIN subjects ON subjects.id = books.subject_id
 `;
 
-async function findBook(id: number) {
+export async function findBook(id: number) {
   const [rows] = await db.query<RowDataPacket[]>(`${SELECT_BOOKS} WHERE books.id = ?`, [id]);
   return rows[0];
 }
 
-function validateBook(body: any) {
+async function validateBook(body: any) {
   const title = String(body.title ?? "").trim();
   const author = String(body.author ?? "").trim();
-  const subject = String(body.subject ?? "").trim();
-  const year = Number(body.year);
+  const subjectId = Number(body.subjectId);
   const condition = String(body.condition ?? "");
   const price = body.price === null ? null : Number(body.price);
 
-  if (!title || !author || !subject) {
-    return { error: "Popuni naslov, autora i predmet." };
+  if (!title || !author) {
+    return { error: "Popuni naslov i autora." };
   }
-  if (title.length > 255 || author.length > 255 || subject.length > 255) {
-    return { error: "Naslov, autor i predmet mogu imati najviše 255 karaktera." };
+  if (title.length > 255 || author.length > 255) {
+    return { error: "Naslov i autor mogu imati najviše 255 karaktera." };
   }
-  if (![1, 2, 3].includes(year)) {
-    return { error: "Izaberi godinu studija (1, 2 ili 3)." };
+  if (!Number.isInteger(subjectId)) {
+    return { error: "Izaberi predmet." };
+  }
+  const [subjects] = await db.query<RowDataPacket[]>("SELECT id FROM subjects WHERE id = ?", [subjectId]);
+  if (subjects.length === 0) {
+    return { error: "Izaberi predmet." };
   }
   if (!CONDITIONS.includes(condition)) {
     return { error: "Izaberi stanje knjige." };
@@ -47,7 +55,7 @@ function validateBook(body: any) {
     return { error: "Cena mora biti ceo broj od 1 do 100.000 dinara, ili izaberi Poklanjam." };
   }
 
-  return { book: { title, author, subject, year, condition, price } };
+  return { book: { title, author, subjectId, condition, price } };
 }
 
 async function loadOwnBook(req: Request, res: Response, next: NextFunction) {
@@ -64,6 +72,15 @@ async function loadOwnBook(req: Request, res: Response, next: NextFunction) {
   }
 
   res.locals.book = book;
+  next();
+}
+
+function checkNotTaken(req: Request, res: Response, next: NextFunction) {
+  if (res.locals.book.status === "taken") {
+    res.status(409).json({ message: "Preuzet oglas ne može da se menja." });
+    return;
+  }
+
   next();
 }
 
@@ -95,15 +112,15 @@ router.get("/", async (req, res) => {
     return;
   }
 
-  const conditions: string[] = [];
+  const conditions: string[] = ["books.status <> 'taken'"];
   const params: (string | number)[] = [];
 
   if (q) {
-    conditions.push("(books.title LIKE ? OR books.subject LIKE ?)");
+    conditions.push("(books.title LIKE ? OR subjects.name LIKE ?)");
     params.push(`%${escapeLike(q)}%`, `%${escapeLike(q)}%`);
   }
   if (year !== null) {
-    conditions.push("books.year = ?");
+    conditions.push("subjects.year = ?");
     params.push(year);
   }
   if (minPrice !== null) {
@@ -115,10 +132,8 @@ router.get("/", async (req, res) => {
     params.push(maxPrice);
   }
 
-  const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
-
   const [rows] = await db.query<RowDataPacket[]>(
-    `${SELECT_BOOKS} ${where} ORDER BY books.created_at DESC, books.id DESC`,
+    `${SELECT_BOOKS} WHERE ${conditions.join(" AND ")} ORDER BY books.created_at DESC, books.id DESC`,
     params,
   );
   res.json(rows.map(formatBook));
@@ -145,33 +160,45 @@ router.get("/:id", async (req, res) => {
 });
 
 router.post("/", requireAuth, async (req, res) => {
-  const result = validateBook(req.body ?? {});
+  const result = await validateBook(req.body ?? {});
   if ("error" in result) {
     res.status(400).json({ message: result.error });
     return;
   }
 
-  const { title, author, subject, year, condition, price } = result.book;
+  const { title, author, subjectId, condition, price } = result.book;
   const [insert] = await db.query<ResultSetHeader>(
-    "INSERT INTO books (title, author, subject, year, book_condition, price, owner_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
-    [title, author, subject, year, condition, price, res.locals.userId],
+    "INSERT INTO books (title, author, subject_id, book_condition, price, owner_id) VALUES (?, ?, ?, ?, ?, ?)",
+    [title, author, subjectId, condition, price, res.locals.userId],
   );
 
   res.status(201).json(formatBook(await findBook(insert.insertId)));
 });
 
-router.put("/:id", requireAuth, loadOwnBook, async (req, res) => {
-  const result = validateBook(req.body ?? {});
+router.put("/:id", requireAuth, loadOwnBook, checkNotTaken, async (req, res) => {
+  const result = await validateBook(req.body ?? {});
   if ("error" in result) {
     res.status(400).json({ message: result.error });
     return;
   }
 
-  const { title, author, subject, year, condition, price } = result.book;
+  const { title, author, subjectId, condition, price } = result.book;
   await db.query(
-    "UPDATE books SET title = ?, author = ?, subject = ?, year = ?, book_condition = ?, price = ? WHERE id = ?",
-    [title, author, subject, year, condition, price, res.locals.book.id],
+    "UPDATE books SET title = ?, author = ?, subject_id = ?, book_condition = ?, price = ? WHERE id = ?",
+    [title, author, subjectId, condition, price, res.locals.book.id],
   );
+
+  res.json(formatBook(await findBook(res.locals.book.id)));
+});
+
+router.put("/:id/taken", requireAuth, loadOwnBook, async (req, res) => {
+  if (res.locals.book.status === "taken") {
+    res.status(409).json({ message: "Knjiga je već označena kao preuzeta." });
+    return;
+  }
+
+  await db.query("UPDATE books SET status = 'taken' WHERE id = ?", [res.locals.book.id]);
+  await db.query("UPDATE requests SET status = 'rejected' WHERE book_id = ? AND status = 'pending'", [res.locals.book.id]);
 
   res.json(formatBook(await findBook(res.locals.book.id)));
 });
@@ -182,7 +209,7 @@ router.delete("/:id", requireAuth, loadOwnBook, async (req, res) => {
   res.status(204).end();
 });
 
-router.post("/:id/image", requireAuth, loadOwnBook, upload.single("image"), async (req, res) => {
+router.post("/:id/image", requireAuth, loadOwnBook, checkNotTaken, upload.single("image"), async (req, res) => {
   if (!req.file) {
     res.status(400).json({ message: "Izaberi sliku (JPG, PNG ili WEBP)." });
     return;
@@ -206,8 +233,8 @@ router.post("/:id/requests", requireAuth, async (req, res) => {
     res.status(400).json({ message: "Ne možeš poslati zahtev za svoj oglas." });
     return;
   }
-  if (book.status === "reserved") {
-    res.status(409).json({ message: "Knjiga je već rezervisana." });
+  if (book.status !== "available") {
+    res.status(409).json({ message: "Knjiga više nije dostupna." });
     return;
   }
 
@@ -234,7 +261,7 @@ router.post("/:id/requests", requireAuth, async (req, res) => {
   res.status(201).json(formatRequest(await findRequest(insert.insertId)));
 });
 
-router.delete("/:id/image", requireAuth, loadOwnBook, async (req, res) => {
+router.delete("/:id/image", requireAuth, loadOwnBook, checkNotTaken, async (req, res) => {
   await db.query("UPDATE books SET image_url = NULL WHERE id = ?", [res.locals.book.id]);
   await deleteImage(res.locals.book.image_url);
 
