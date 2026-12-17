@@ -21,10 +21,12 @@ function BookForm() {
   const [author, setAuthor] = useState(editing?.author ?? "");
   const [subject, setSubject] = useState(editing?.subject ?? "");
   const [year, setYear] = useState(editing?.year ?? 1);
-  const [condition, setCondition] = useState(editing?.condition ?? CONDITIONS[2]);
+  const [condition, setCondition] = useState(
+    editing?.condition ?? CONDITIONS[2],
+  );
   const [free, setFree] = useState(editing ? editing.price === null : false);
   const [price, setPrice] = useState(
-    editing?.price != null ? String(editing.price) : ""
+    editing?.price != null ? String(editing.price) : "",
   );
   const [image, setImage] = useState<string | null>(editing?.image ?? null);
   const [error, setError] = useState("");
@@ -38,7 +40,10 @@ function BookForm() {
         <div className="edit-card">
           <h2>Oglas nije pronađen</h2>
           <p>Ovaj oglas ne postoji ili nije tvoj.</p>
-          <button className="primary-btn" onClick={() => navigate("/moji-oglasi")}>
+          <button
+            className="primary-btn"
+            onClick={() => navigate("/moji-oglasi")}
+          >
             Nazad na moje oglase
           </button>
         </div>
@@ -98,7 +103,7 @@ function BookForm() {
     } else {
       addBook({ ...data, ownerEmail: user.email });
     }
-    navigate("/moji-oglasi");
+    navigate("/");
   };
 
   return (
@@ -110,25 +115,47 @@ function BookForm() {
           {error && <div className="form-error">{error}</div>}
 
           <label htmlFor="title">Naslov knjige</label>
-          <input id="title" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <input
+            id="title"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
 
           <label htmlFor="author">Autor</label>
-          <input id="author" value={author} onChange={(e) => setAuthor(e.target.value)} />
+          <input
+            id="author"
+            value={author}
+            onChange={(e) => setAuthor(e.target.value)}
+          />
 
           <label htmlFor="subject">Predmet</label>
-          <input id="subject" value={subject} onChange={(e) => setSubject(e.target.value)} />
+          <input
+            id="subject"
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+          />
 
           <label htmlFor="year">Godina studija</label>
-          <select id="year" value={year} onChange={(e) => setYear(Number(e.target.value))}>
+          <select
+            id="year"
+            value={year}
+            onChange={(e) => setYear(Number(e.target.value))}
+          >
             <option value={1}>1. godina</option>
             <option value={2}>2. godina</option>
             <option value={3}>3. godina</option>
           </select>
 
           <label htmlFor="condition">Stanje</label>
-          <select id="condition" value={condition} onChange={(e) => setCondition(e.target.value)}>
+          <select
+            id="condition"
+            value={condition}
+            onChange={(e) => setCondition(e.target.value)}
+          >
             {CONDITIONS.map((c) => (
-              <option key={c} value={c}>{c}</option>
+              <option key={c} value={c}>
+                {c}
+              </option>
             ))}
           </select>
 
@@ -161,10 +188,19 @@ function BookForm() {
             <div className="photo-actions">
               <label className="file-btn">
                 Izaberi sliku
-                <input type="file" accept="image/*" onChange={handleImage} hidden />
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImage}
+                  hidden
+                />
               </label>
               {image && (
-                <button type="button" className="link-btn" onClick={() => setImage(null)}>
+                <button
+                  type="button"
+                  className="link-btn"
+                  onClick={() => setImage(null)}
+                >
                   Ukloni sliku
                 </button>
               )}

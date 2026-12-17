@@ -5,8 +5,9 @@ import Home from "./Pages/Home";
 import Login from "./Pages/Login";
 import Register from "./Pages/Register";
 import EditProfile from "./Pages/EditProfile";
-import BookForm from './Pages/BookForm'
+import BookForm from "./Pages/BookForm";
 import "./App.css";
+import MyAds from "./Pages/MyAds";
 
 function App() {
   return (
@@ -19,6 +20,7 @@ function App() {
 
         <Route element={<ProtectedRoute />}>
           <Route path="/novi-oglas" element={<BookForm />} />
+          <Route path="/moji-oglasi" element={<MyAds />} />
           <Route path="/uredi-oglas/:id" element={<BookForm />} />
           <Route path="/uredi-profil" element={<EditProfile />} />
         </Route>

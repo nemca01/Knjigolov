@@ -1,0 +1,87 @@
+.myads-page {
+  min-height: 100vh;
+  padding: 50px 10%;
+  background-color: #f2edf8;
+}
+
+.myads-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30px;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.myads-header h1 {
+  color: #35244f;
+  margin: 0;
+}
+
+.myads-add {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  background-color: #49336b;
+  color: white;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.myads-add:hover {
+  background-color: #684a91;
+}
+
+.myads-empty {
+  text-align: center;
+  padding: 60px 0;
+  color: #666666;
+}
+
+.myads-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 25px;
+}
+
+.myads-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.myads-actions button {
+  flex: 1;
+  padding: 10px;
+  border: 1px solid #49336b;
+  border-radius: 8px;
+  background: white;
+  color: #49336b;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.myads-actions button:hover {
+  background: #e6dcf2;
+}
+
+.myads-actions .danger {
+  border-color: #b3261e;
+  color: #b3261e;
+}
+
+.myads-actions .danger:hover {
+  background: #fdecea;
+}
+
+@media (max-width: 1000px) {
+  .myads-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .myads-grid {
+    grid-template-columns: 1fr;
+  }
+}
