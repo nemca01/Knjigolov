@@ -1,22 +1,34 @@
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import BookCard from "../components/BookCard";
-import { useAuth } from "../AuthContext";
-import { useBooks } from "../BooksContext";
+import BookCard, { type Book } from "../components/BookCard";
+import { deleteBook, getMyBooks } from "../booksApi";
 import "./MyAds.css";
 
+const errorText = (err: unknown) =>
+  err instanceof Error ? err.message : "Došlo je do greške.";
+
 function MyAds() {
-  const { user } = useAuth();
-  const { books, deleteBook } = useBooks();
   const navigate = useNavigate();
+  const [books, setBooks] = useState<Book[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  if (!user) return null;
+  useEffect(() => {
+    getMyBooks()
+      .then(setBooks)
+      .catch((err) => setError(errorText(err)))
+      .finally(() => setLoading(false));
+  }, []);
 
-  // Samo oglasi ulogovanog korisnika
-  const myBooks = books.filter((b) => b.ownerEmail === user.email);
-
-  const handleDelete = (id: number, title: string) => {
-    if (window.confirm(`Da li si sigurna da želiš da izbrišeš oglas "${title}"?`)) {
-      deleteBook(id);
+  const handleDelete = async (book: Book) => {
+    if (!window.confirm(`Da li si sigurna da želiš da izbrišeš oglas "${book.title}"?`)) {
+      return;
+    }
+    try {
+      await deleteBook(book.id);
+      setBooks((prev) => prev.filter((b) => b.id !== book.id));
+    } catch (err) {
+      setError(errorText(err));
     }
   };
 
@@ -29,7 +41,10 @@ function MyAds() {
         </button>
       </div>
 
-      {myBooks.length === 0 ? (
+      {error && <div className="myads-error">{error}</div>}
+      {loading && <p>Učitavam oglase...</p>}
+
+      {!loading && books.length === 0 && !error ? (
         <div className="myads-empty">
           <p>Još nemaš nijedan oglas.</p>
           <button className="myads-add" onClick={() => navigate("/novi-oglas")}>
@@ -38,20 +53,19 @@ function MyAds() {
         </div>
       ) : (
         <div className="myads-grid">
-          {myBooks.map((book) => (
+          {books.map((book) => (
             <div key={book.id} className="myads-item">
               <BookCard book={book} />
-              <div className="myads-actions">
-                <button onClick={() => navigate(`/uredi-oglas/${book.id}`)}>
-                  ✏️ Izmeni
-                </button>
-                <button
-                  className="danger"
-                  onClick={() => handleDelete(book.id, book.title)}
-                >
-                  🗑️ Izbriši
-                </button>
-              </div>
+              {book.status === "taken" ? (
+                <span className="myads-taken">Preuzeto</span>
+              ) : (
+                <div className="myads-actions">
+                  <button onClick={() => navigate(`/uredi-oglas/${book.id}`)}>✏️ Izmeni</button>
+                  <button className="danger" onClick={() => handleDelete(book)}>
+                    🗑️ Izbriši
+                  </button>
+                </div>
+              )}
             </div>
           ))}
         </div>

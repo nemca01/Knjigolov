@@ -85,3 +85,19 @@
     grid-template-columns: 1fr;
   }
 }
+
+.myads-error {
+  background: #fdecea;
+  color: #b3261e;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 16px;
+}
+
+.myads-taken {
+  display: block;
+  margin-top: 8px;
+  color: #666666;
+  font-size: 14px;
+  text-align: center;
+}

@@ -64,6 +64,57 @@
   margin-top: 30px;
 }
 
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 20px 0 10px;
+}
+
+.filters input,
+.filters select {
+  padding: 11px 12px;
+  border: 1px solid #cfc4de;
+  border-radius: 8px;
+  font-size: 15px;
+  background: #ffffff;
+}
+
+.filters input[type="number"] {
+  width: 120px;
+}
+
+.filter-search {
+  flex: 1 1 280px;
+}
+
+.filter-reset {
+  padding: 11px 16px;
+  border: 1px solid #49336b;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #49336b;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.filter-reset:hover {
+  background: #f2edf8;
+}
+
+.books-message {
+  color: #666666;
+  margin-top: 20px;
+}
+
+.books-notice {
+  background: #e8f5e9;
+  color: #1b5e20;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-top: 16px;
+}
+
 @media (max-width: 1000px) {
   .books-grid {
     grid-template-columns: repeat(2, 1fr);

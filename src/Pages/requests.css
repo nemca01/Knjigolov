@@ -1,0 +1,166 @@
+.requests-page {
+  min-height: 100vh;
+  padding: 50px 10%;
+  background-color: #f2edf8;
+}
+
+.requests-page h1 {
+  color: #35244f;
+  margin: 0 0 24px;
+}
+
+.requests-tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.requests-tabs button {
+  padding: 10px 18px;
+  border: 1px solid #49336b;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #49336b;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.requests-tabs button.active {
+  background: #49336b;
+  color: #ffffff;
+}
+
+.requests-error {
+  background: #fdecea;
+  color: #b3261e;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 16px;
+}
+
+.requests-empty {
+  color: #666666;
+}
+
+.requests-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.request-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 2px 10px rgba(53, 36, 79, 0.1);
+}
+
+.request-thumb {
+  width: 70px;
+  height: 90px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.request-thumb-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e6dcf2;
+  font-size: 28px;
+}
+
+.request-info {
+  flex: 1;
+}
+
+.request-info h3 {
+  margin: 0 0 6px;
+  color: #35244f;
+}
+
+.request-info p {
+  margin: 2px 0;
+  color: #444444;
+  font-size: 14px;
+}
+
+.request-message {
+  font-style: italic;
+}
+
+.request-date {
+  color: #888888 !important;
+}
+
+.request-contact a {
+  color: #49336b;
+  font-weight: 600;
+}
+
+.request-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.request-status {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.request-status.pending {
+  background: #fff4d6;
+  color: #8a6100;
+}
+
+.request-status.accepted {
+  background: #e8f5e9;
+  color: #1b5e20;
+}
+
+.request-status.rejected {
+  background: #fdecea;
+  color: #b3261e;
+}
+
+.request-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.request-actions button {
+  padding: 8px 14px;
+  border: 1px solid #49336b;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #49336b;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.request-actions button:hover {
+  background: #f2edf8;
+}
+
+.request-actions .danger {
+  border-color: #b3261e;
+  color: #b3261e;
+}
+
+@media (max-width: 600px) {
+  .request-item {
+    flex-wrap: wrap;
+  }
+
+  .request-side {
+    align-items: flex-start;
+  }
+}

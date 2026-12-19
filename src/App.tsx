@@ -8,6 +8,7 @@ import EditProfile from "./Pages/EditProfile";
 import BookForm from "./Pages/BookForm";
 import "./App.css";
 import MyAds from "./Pages/MyAds";
+import Requests from "./Pages/Requests";
 
 function App() {
   return (
@@ -19,6 +20,7 @@ function App() {
         <Route path="/register" element={<Register />} />
 
         <Route element={<ProtectedRoute />}>
+        <Route path="/zahtevi" element={<Requests />} />
           <Route path="/novi-oglas" element={<BookForm />} />
           <Route path="/moji-oglasi" element={<MyAds />} />
           <Route path="/uredi-oglas/:id" element={<BookForm />} />

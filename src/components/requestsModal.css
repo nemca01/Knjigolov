@@ -1,0 +1,91 @@
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(53, 36, 79, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 2000;
+}
+
+.modal {
+  width: 100%;
+  max-width: 440px;
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 10px 40px rgba(53, 36, 79, 0.3);
+}
+
+.modal h2 {
+  color: #35244f;
+  margin: 0;
+}
+
+.modal-book {
+  color: #666666;
+  margin: 0 0 8px;
+}
+
+.modal label {
+  color: #35244f;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.modal textarea {
+  padding: 11px 12px;
+  border: 1px solid #cfc4de;
+  border-radius: 8px;
+  font-size: 15px;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.modal-error {
+  background: #fdecea;
+  color: #b3261e;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.modal-cancel {
+  padding: 11px 18px;
+  border: 1px solid #49336b;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #49336b;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.modal-send {
+  padding: 11px 18px;
+  border: none;
+  border-radius: 8px;
+  background: #49336b;
+  color: #ffffff;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.modal-send:hover:not(:disabled) {
+  background: #684a91;
+}
+
+.modal-send:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

@@ -1,52 +1,90 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "../AuthContext";
+import { useAuth, type User } from "../AuthContext";
+import { apiFetch } from "../api";
 import "./EditProfile.css";
 
-const MAX_PHOTO_BYTES = 1024 * 1024; 
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024; // 5 MB
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const INDEX_PATTERN = /^(IT|ET|MIT|VD) ?\d{1,4}\/\d{2}$/i;
+
+const errorText = (err: unknown) =>
+  err instanceof Error ? err.message : "Došlo je do greške.";
 
 function EditProfile() {
-  const { user, updateUser, changePassword, deleteAccount } = useAuth();
+  const { user, setUser, logout } = useAuth();
   const navigate = useNavigate();
 
-  const [photo, setPhoto] = useState<string | null>(user?.photo ?? null);
+  // Lični podaci
   const [firstName, setFirstName] = useState(user?.firstName ?? "");
   const [lastName, setLastName] = useState(user?.lastName ?? "");
   const [index, setIndex] = useState(user?.index ?? "");
   const [year, setYear] = useState(user?.year ?? 1);
   const [profileError, setProfileError] = useState("");
   const [profileMsg, setProfileMsg] = useState("");
+  const [saving, setSaving] = useState(false);
 
+  // Lozinka
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [passwordMsg, setPasswordMsg] = useState("");
+  const [changingPassword, setChangingPassword] = useState(false);
+
+  // Brisanje naloga
+  const [deleteError, setDeleteError] = useState("");
 
   if (!user) return null;
 
   const initials = `${firstName[0] ?? ""}${lastName[0] ?? ""}`.toUpperCase();
 
-  const handlePhoto = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  // Slika se šalje čim je izabrana (poseban poziv ka serveru)
+  const handlePhoto = async (e: ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setProfileError("Izaberi sliku (JPG, PNG...).");
+
+    setProfileMsg("");
+    if (!PHOTO_TYPES.includes(file.type)) {
+      setProfileError("Dozvoljeni su samo JPG, PNG i WEBP.");
+      input.value = "";
       return;
     }
     if (file.size > MAX_PHOTO_BYTES) {
-      setProfileError("Slika je prevelika (najviše 1 MB).");
+      setProfileError("Slika je prevelika (najviše 5 MB).");
+      input.value = "";
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      setPhoto(reader.result as string);
+
+    const formData = new FormData();
+    formData.append("photo", file);
+    try {
+      const updated = await apiFetch<User>("/users/me/photo", {
+        method: "POST",
+        body: formData,
+      });
+      setUser(updated);
       setProfileError("");
-    };
-    reader.readAsDataURL(file);
+      setProfileMsg("Slika je sačuvana.");
+    } catch (err) {
+      setProfileError(errorText(err));
+    }
+    input.value = ""; // da se isti fajl može ponovo izabrati
   };
 
-  const handleProfileSubmit = (e: FormEvent) => {
+  const handleRemovePhoto = async () => {
+    setProfileMsg("");
+    try {
+      const updated = await apiFetch<User>("/users/me/photo", { method: "DELETE" });
+      setUser(updated);
+      setProfileError("");
+    } catch (err) {
+      setProfileError(errorText(err));
+    }
+  };
+
+  const handleProfileSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setProfileMsg("");
 
@@ -58,20 +96,34 @@ function EditProfile() {
       setProfileError("Unesi broj indeksa.");
       return;
     }
+    if (!INDEX_PATTERN.test(index.trim())) {
+      setProfileError("Broj indeksa nije ispravan (npr. IT12/23 ili MIT 18/25; smerovi IT, ET, MIT, VD).");
+      return;
+    }
 
-    // TODO: PUT 
-    updateUser({
-      firstName: firstName.trim(),
-      lastName: lastName.trim(),
-      index: index.trim(),
-      year,
-      photo,
-    });
-    setProfileError("");
-    setProfileMsg("Podaci su sačuvani.");
+    setSaving(true);
+    try {
+      const updated = await apiFetch<User>("/users/me", {
+        method: "PUT",
+        body: JSON.stringify({
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          index: index.trim().toUpperCase(),
+          year,
+        }),
+      });
+      setUser(updated);
+      setIndex(updated.index);
+      setProfileError("");
+      setProfileMsg("Podaci su sačuvani.");
+    } catch (err) {
+      setProfileError(errorText(err));
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handlePasswordSubmit = (e: FormEvent) => {
+  const handlePasswordSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setPasswordMsg("");
 
@@ -92,50 +144,67 @@ function EditProfile() {
       return;
     }
 
-    // TODO: PUT 
-    if (!changePassword(currentPassword, newPassword)) {
-      setPasswordError("Trenutna lozinka nije tačna.");
-      return;
+    setChangingPassword(true);
+    try {
+      await apiFetch<null>("/users/me/password", {
+        method: "PUT",
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      setPasswordError("");
+      setPasswordMsg("Lozinka je promenjena.");
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (err) {
+      setPasswordError(errorText(err));
+    } finally {
+      setChangingPassword(false);
     }
-    setPasswordError("");
-    setPasswordMsg("Lozinka je promenjena.");
-    setCurrentPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (
-      window.confirm(
-        "Da li si sigurna da želiš da izbrišeš nalog? Ovo se ne može poništiti."
+      !window.confirm(
+        "Da li si sigurna da želiš da izbrišeš nalog? Brišu se i svi tvoji oglasi. Ovo se ne može poništiti."
       )
     ) {
-      // TODO: DELETE 
-      deleteAccount();
+      return;
+    }
+    try {
+      await apiFetch<null>("/users/me", { method: "DELETE" });
+      logout();
       navigate("/");
+    } catch (err) {
+      setDeleteError(errorText(err));
     }
   };
 
   return (
     <main className="edit-page">
       <div className="edit-card">
+        {/* ---------- Lični podaci ---------- */}
         <section>
           <h2>Uredi profil</h2>
 
           <form onSubmit={handleProfileSubmit} noValidate>
             <div className="photo-row">
-              {photo ? (
-                <img src={photo} alt="Profilna slika" className="avatar" />
+              {user.photo ? (
+                <img src={user.photo} alt="Profilna slika" className="avatar" />
               ) : (
                 <div className="avatar avatar-placeholder">{initials || "👤"}</div>
               )}
               <div className="photo-actions">
                 <label className="file-btn">
                   Izaberi sliku (opciono)
-                  <input type="file" accept="image/*" onChange={handlePhoto} hidden />
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handlePhoto}
+                    hidden
+                  />
                 </label>
-                {photo && (
-                  <button type="button" className="link-btn" onClick={() => setPhoto(null)}>
+                {user.photo && (
+                  <button type="button" className="link-btn" onClick={handleRemovePhoto}>
                     Ukloni sliku
                   </button>
                 )}
@@ -152,7 +221,12 @@ function EditProfile() {
             <input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} />
 
             <label htmlFor="index">Broj indeksa</label>
-            <input id="index" value={index} onChange={(e) => setIndex(e.target.value)} />
+            <input
+              id="index"
+              placeholder="IT12/23"
+              value={index}
+              onChange={(e) => setIndex(e.target.value)}
+            />
 
             <label htmlFor="year">Godina studija</label>
             <select id="year" value={year} onChange={(e) => setYear(Number(e.target.value))}>
@@ -165,12 +239,15 @@ function EditProfile() {
             <input id="email" value={user.email} disabled readOnly />
             <span className="hint">Mejl se ne može menjati.</span>
 
-            <button type="submit" className="primary-btn">Sačuvaj izmene</button>
+            <button type="submit" className="primary-btn" disabled={saving}>
+              {saving ? "Čuvam..." : "Sačuvaj izmene"}
+            </button>
           </form>
         </section>
 
         <hr className="section-divider" />
 
+        {/* ---------- Promena lozinke ---------- */}
         <section>
           <h2>Promena lozinke</h2>
 
@@ -202,18 +279,22 @@ function EditProfile() {
               onChange={(e) => setConfirmPassword(e.target.value)}
             />
 
-            <button type="submit" className="primary-btn">Promeni lozinku</button>
+            <button type="submit" className="primary-btn" disabled={changingPassword}>
+              {changingPassword ? "Menjam..." : "Promeni lozinku"}
+            </button>
           </form>
         </section>
 
         <hr className="section-divider" />
 
+        {/* ---------- Brisanje naloga ---------- */}
         <section className="danger-zone">
           <h2>Izbriši nalog</h2>
           <p>
             Brisanjem naloga gube se tvoji podaci i oglasi. Ova radnja se ne može
             poništiti.
           </p>
+          {deleteError && <div className="form-error">{deleteError}</div>}
           <button type="button" className="danger-btn" onClick={handleDelete}>
             Izbriši nalog
           </button>

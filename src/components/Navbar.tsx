@@ -72,6 +72,7 @@ function Navbar() {
                 <div className="menu-header">{user.email}</div>
                 <button onClick={() => goTo("/novi-oglas")}>➕ Postavi oglas</button>
                 <button onClick={() => goTo("/moji-oglasi")}>📖 Moji oglasi</button>
+                <button onClick={() => goTo("/zahtevi")}>📩 Zahtevi</button>
                 <button onClick={() => goTo("/uredi-profil")}>✏️ Uredi profil</button>
                 <hr />
                 <button onClick={handleLogout}>🚪 Odjavi se</button>
