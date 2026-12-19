@@ -154,6 +154,11 @@
   border-color: #b3261e;
   color: #b3261e;
 }
+.request-rated {
+  color: #1b5e20;
+  font-size: 13px;
+  font-weight: 600;
+}
 
 @media (max-width: 600px) {
   .request-item {

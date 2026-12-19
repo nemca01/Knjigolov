@@ -101,3 +101,30 @@
   font-size: 14px;
   text-align: center;
 }
+
+.myads-reserved {
+  display: block;
+  margin-top: 8px;
+  padding: 4px 0;
+  border-radius: 8px;
+  background: #fff4d6;
+  color: #8a6100;
+  font-size: 14px;
+  text-align: center;
+}
+
+.myads-taken-btn {
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px;
+  border: none;
+  border-radius: 8px;
+  background: #49336b;
+  color: #ffffff;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.myads-taken-btn:hover {
+  background: #684a91;
+}

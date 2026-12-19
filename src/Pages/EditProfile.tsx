@@ -15,7 +15,6 @@ function EditProfile() {
   const { user, setUser, logout } = useAuth();
   const navigate = useNavigate();
 
-  // Lični podaci
   const [firstName, setFirstName] = useState(user?.firstName ?? "");
   const [lastName, setLastName] = useState(user?.lastName ?? "");
   const [index, setIndex] = useState(user?.index ?? "");
@@ -24,7 +23,6 @@ function EditProfile() {
   const [profileMsg, setProfileMsg] = useState("");
   const [saving, setSaving] = useState(false);
 
-  // Lozinka
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -32,14 +30,12 @@ function EditProfile() {
   const [passwordMsg, setPasswordMsg] = useState("");
   const [changingPassword, setChangingPassword] = useState(false);
 
-  // Brisanje naloga
   const [deleteError, setDeleteError] = useState("");
 
   if (!user) return null;
 
   const initials = `${firstName[0] ?? ""}${lastName[0] ?? ""}`.toUpperCase();
 
-  // Slika se šalje čim je izabrana (poseban poziv ka serveru)
   const handlePhoto = async (e: ChangeEvent<HTMLInputElement>) => {
     const input = e.target;
     const file = input.files?.[0];
@@ -70,7 +66,7 @@ function EditProfile() {
     } catch (err) {
       setProfileError(errorText(err));
     }
-    input.value = ""; // da se isti fajl može ponovo izabrati
+    input.value = "";
   };
 
   const handleRemovePhoto = async () => {
@@ -182,7 +178,6 @@ function EditProfile() {
   return (
     <main className="edit-page">
       <div className="edit-card">
-        {/* ---------- Lični podaci ---------- */}
         <section>
           <h2>Uredi profil</h2>
 
@@ -247,7 +242,6 @@ function EditProfile() {
 
         <hr className="section-divider" />
 
-        {/* ---------- Promena lozinke ---------- */}
         <section>
           <h2>Promena lozinke</h2>
 
@@ -287,7 +281,6 @@ function EditProfile() {
 
         <hr className="section-divider" />
 
-        {/* ---------- Brisanje naloga ---------- */}
         <section className="danger-zone">
           <h2>Izbriši nalog</h2>
           <p>

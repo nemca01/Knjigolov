@@ -1,0 +1,19 @@
+.stars {
+  display: flex;
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+
+.star-btn {
+  padding: 0;
+  border: none;
+  background: none;
+  color: #cfc4de;
+  font-size: 32px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.star-btn.active {
+  color: #e5a50a;
+}

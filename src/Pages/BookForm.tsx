@@ -12,7 +12,7 @@ import {
   type BookInput,
   type Subject,
 } from "../booksApi";
-import "./EditProfile.css"; // deli stil kartice, polja i dugmadi
+import "./EditProfile.css"; 
 import "./BookForm.css";
 
 const CONDITIONS = ["Kao novo", "Odlično", "Dobro", "Polovno"];
@@ -37,9 +37,8 @@ function Message({ title, text }: { title: string; text: string }) {
   );
 }
 
-// Učitava predmete (i oglas, kod izmene), pa prikazuje formu
 function BookForm() {
-  const { id } = useParams(); // postoji samo kod izmene (/uredi-oglas/:id)
+  const { id } = useParams(); 
   const { user } = useAuth();
   const isEdit = id !== undefined;
 
@@ -91,7 +90,6 @@ function BookFields({ subjects, book }: { subjects: Subject[]; book: Book | null
   const [free, setFree] = useState(book ? book.price === null : false);
   const [price, setPrice] = useState(book?.price != null ? String(book.price) : "");
 
-  // Slika: izabrani fajl, prikaz (postojeća ili nova) i oznaka da se postojeća briše
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(book?.image ?? null);
   const [removeExisting, setRemoveExisting] = useState(false);
@@ -163,7 +161,6 @@ function BookFields({ subjects, book }: { subjects: Subject[]; book: Book | null
     try {
       const saved = book ? await updateBook(book.id, data) : await createBook(data);
 
-      // Slika je poseban poziv, posle čuvanja oglasa
       try {
         if (file) {
           await uploadBookImage(saved.id, file);

@@ -5,6 +5,7 @@ import BookCard, { type Book } from "../components/BookCard";
 import { getBooks } from "../booksApi";
 import "./Home.css";
 import RequestModal from "../components/requestModal";
+import { adminDeleteBook } from "../adminApi";
 
 function Home() {
   const navigate = useNavigate();
@@ -29,24 +30,49 @@ function Home() {
     setMinPrice("");
     setMaxPrice("");
   };
+
+  const handleAdminDelete = async (book: Book) => {
+    if (!window.confirm(`Obrisati oglas "${book.title}" kao admin?`)) return;
+    try {
+      await adminDeleteBook(book.id);
+      setBooks((prev) => prev.filter((b) => b.id !== book.id));
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : "Došlo je do greške.");
+    }
+  };
+
   const renderAction = (book: Book) => {
+    let main;
     if (user && book.ownerId === user.id) {
-      return <span className="book-note">Tvoj oglas</span>;
+      main = <span className="book-note">Tvoj oglas</span>;
+    } else if (book.status !== "available") {
+      main = <span className="book-note">Rezervisano</span>;
+    } else {
+      main = (
+        <button
+          className="book-request-btn"
+          onClick={() => (user ? setRequestBook(book) : navigate("/login"))}
+        >
+          Pošalji zahtev
+        </button>
+      );
     }
-    if (book.status !== "available") {
-      return <span className="book-note">Rezervisano</span>;
-    }
+
     return (
-      <button
-        className="book-request-btn"
-        onClick={() => (user ? setRequestBook(book) : navigate("/login"))}
-      >
-        Pošalji zahtev
-      </button>
+      <>
+        {main}
+        {user?.role === "admin" && (
+          <button
+            className="book-admin-btn"
+            onClick={() => handleAdminDelete(book)}
+          >
+            🛡️ Obriši oglas (admin)
+          </button>
+        )}
+      </>
     );
   };
 
-  // Pri svakoj promeni filtera traži oglase sa servera (kratko čeka dok kucaš)
   useEffect(() => {
     let cancelled = false;
     setLoading(true);

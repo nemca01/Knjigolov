@@ -44,7 +44,6 @@ export const updateBook = (id: number, data: BookInput) =>
 export const deleteBook = (id: number) =>
   apiFetch<null>(`/books/${id}`, { method: "DELETE" });
 
-// Slika ide posebnim pozivom, kao fajl (polje "image")
 export function uploadBookImage(id: number, file: File) {
   const formData = new FormData();
   formData.append("image", file);
@@ -53,3 +52,6 @@ export function uploadBookImage(id: number, file: File) {
 
 export const removeBookImage = (id: number) =>
   apiFetch<Book>(`/books/${id}/image`, { method: "DELETE" });
+
+export const markBookTaken = (id: number) =>
+  apiFetch<Book>(`/books/${id}/taken`, { method: "PUT" });

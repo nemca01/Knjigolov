@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import BookCard, { type Book } from "../components/BookCard";
-import { deleteBook, getMyBooks } from "../booksApi";
+import { deleteBook, getMyBooks, markBookTaken } from "../booksApi";
 import "./MyAds.css";
 
 const errorText = (err: unknown) =>
@@ -21,12 +21,31 @@ function MyAds() {
   }, []);
 
   const handleDelete = async (book: Book) => {
-    if (!window.confirm(`Da li si sigurna da želiš da izbrišeš oglas "${book.title}"?`)) {
+    if (
+      !window.confirm(
+        `Da li si sigurna da želiš da izbrišeš oglas "${book.title}"?`,
+      )
+    ) {
       return;
     }
     try {
       await deleteBook(book.id);
       setBooks((prev) => prev.filter((b) => b.id !== book.id));
+    } catch (err) {
+      setError(errorText(err));
+    }
+  };
+  const handleTaken = async (book: Book) => {
+    if (
+      !window.confirm(
+        `Označiti "${book.title}" kao preuzetu? Oglas nestaje sa početne i više ne može da se menja.`,
+      )
+    ) {
+      return;
+    }
+    try {
+      const updated = await markBookTaken(book.id);
+      setBooks((prev) => prev.map((b) => (b.id === book.id ? updated : b)));
     } catch (err) {
       setError(errorText(err));
     }
@@ -59,12 +78,28 @@ function MyAds() {
               {book.status === "taken" ? (
                 <span className="myads-taken">Preuzeto</span>
               ) : (
-                <div className="myads-actions">
-                  <button onClick={() => navigate(`/uredi-oglas/${book.id}`)}>✏️ Izmeni</button>
-                  <button className="danger" onClick={() => handleDelete(book)}>
-                    🗑️ Izbriši
+                <>
+                  {book.status === "reserved" && (
+                    <span className="myads-reserved">Rezervisano</span>
+                  )}
+                  <div className="myads-actions">
+                    <button onClick={() => navigate(`/uredi-oglas/${book.id}`)}>
+                      ✏️ Izmeni
+                    </button>
+                    <button
+                      className="danger"
+                      onClick={() => handleDelete(book)}
+                    >
+                      🗑️ Izbriši
+                    </button>
+                  </div>
+                  <button
+                    className="myads-taken-btn"
+                    onClick={() => handleTaken(book)}
+                  >
+                    ✅ Označi kao preuzeto
                   </button>
-                </div>
+                </>
               )}
             </div>
           ))}

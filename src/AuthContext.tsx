@@ -26,11 +26,11 @@ interface AuthResponse {
 
 interface AuthContextValue {
   user: User | null;
-  loading: boolean; // true dok se proverava postojeći token pri otvaranju stranice
+  loading: boolean; 
   login: (email: string, password: string) => Promise<void>;
   register: (data: RegisterData) => Promise<void>;
   logout: () => void;
-  setUser: (user: User | null) => void; // za Uredi profil
+  setUser: (user: User | null) => void; 
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -39,7 +39,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState<boolean>(() => getToken() !== null);
 
-  // Ako postoji sačuvan token, pitaj server ko je prijavljen
   useEffect(() => {
     if (!getToken()) return;
     let cancelled = false;
@@ -48,7 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then((u) => {
         if (!cancelled) setUser(u);
       })
-      .catch(() => clearToken()) // token istekao ili nevažeći
+      .catch(() => clearToken()) 
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
@@ -67,7 +66,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(data.user);
   };
 
-  // Registracija pravi nalog i odmah prijavljuje korisnika
   const register = async (body: RegisterData) => {
     const data = await apiFetch<AuthResponse>("/auth/register", {
       method: "POST",
@@ -89,7 +87,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("useAuth mora biti unutar AuthProvider-a");

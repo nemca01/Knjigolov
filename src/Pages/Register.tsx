@@ -18,7 +18,6 @@ function Register() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
 
-    // Brze provere pre slanja (server ih svakako proverava ponovo)
     if (!ime.trim() || !prezime.trim()) return setError("Unesi ime i prezime.");
     if (!email.trim().toLowerCase().endsWith("@" + DOMEN))
       return setError(`Koristi fakultetski mejl (@${DOMEN}).`);

@@ -8,6 +8,7 @@ import {
   type BookRequest,
   type RequestStatus,
 } from "../requestsApi";
+import RatingModal from "../components/RatingModal";
 import "./requests.css";
 
 const STATUS_LABEL: Record<RequestStatus, string> = {
@@ -24,6 +25,7 @@ function Requests() {
   const [received, setReceived] = useState<BookRequest[]>([]);
   const [sent, setSent] = useState<BookRequest[]>([]);
   const [loading, setLoading] = useState(true);
+  const [ratingFor, setRatingFor] = useState<BookRequest | null>(null);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
@@ -40,7 +42,6 @@ function Requests() {
     load().finally(() => setLoading(false));
   }, [load]);
 
-  // Izvrši akciju, pa uvek osveži spisak (server može da je promenio i druge zahteve)
   const act = async (action: () => Promise<unknown>) => {
     setError("");
     try {
@@ -94,7 +95,11 @@ function Requests() {
           return (
             <div key={r.id} className="request-item">
               {r.book.image ? (
-                <img src={r.book.image} alt={r.book.title} className="request-thumb" />
+                <img
+                  src={r.book.image}
+                  alt={r.book.title}
+                  className="request-thumb"
+                />
               ) : (
                 <div className="request-thumb request-thumb-empty">📚</div>
               )}
@@ -117,13 +122,30 @@ function Requests() {
 
               <div className="request-side">
                 <span className={`request-status ${r.status}`}>
+                  {r.status === "accepted" &&
+                    ((
+                      tab === "received" ? r.ratedByOwner : r.ratedByRequester
+                    ) ? (
+                      <span className="request-rated">Ocenjeno ✓</span>
+                    ) : (
+                      <div className="request-actions">
+                        <button onClick={() => setRatingFor(r)}>
+                          ⭐ Oceni
+                        </button>
+                      </div>
+                    ))}
                   {STATUS_LABEL[r.status]}
                 </span>
 
                 {r.status === "pending" && tab === "received" && (
                   <div className="request-actions">
-                    <button onClick={() => act(() => acceptRequest(r.id))}>Prihvati</button>
-                    <button className="danger" onClick={() => act(() => rejectRequest(r.id))}>
+                    <button onClick={() => act(() => acceptRequest(r.id))}>
+                      Prihvati
+                    </button>
+                    <button
+                      className="danger"
+                      onClick={() => act(() => rejectRequest(r.id))}
+                    >
                       Odbij
                     </button>
                   </div>
@@ -141,6 +163,17 @@ function Requests() {
           );
         })}
       </div>
+      {ratingFor && (
+        <RatingModal
+          request={ratingFor}
+          mode={tab}
+          onClose={() => setRatingFor(null)}
+          onDone={() => {
+            setRatingFor(null);
+            load();
+          }}
+        />
+      )}
     </main>
   );
 }

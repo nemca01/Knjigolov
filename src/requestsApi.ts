@@ -31,3 +31,9 @@ export const rejectRequest = (id: number) =>
 
 export const cancelRequest = (id: number) =>
   apiFetch<null>(`/requests/${id}`, { method: "DELETE" });
+
+export const rateRequest = (id: number, score: number, comment: string) =>
+  apiFetch<unknown>(`/requests/${id}/rating`, {
+    method: "POST",
+    body: JSON.stringify({ score, comment }),
+  });

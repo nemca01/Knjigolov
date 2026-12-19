@@ -30,19 +30,6 @@ function Navbar() {
     navigate("/");
   };
 
-  const handleDelete = () => {
-    setMenuOpen(false);
-    if (
-      window.confirm(
-        "Da li si sigurna da želiš da izbrišeš profil? Ovo se ne može poništiti."
-      )
-    ) {
-      // TODO:(DELETE)
-      logout();
-      navigate("/");
-    }
-  };
-
   return (
     <nav className="navbar">
       <div className="navbar-logo">
@@ -70,10 +57,19 @@ function Navbar() {
             {menuOpen && (
               <div className="profile-dropdown">
                 <div className="menu-header">{user.email}</div>
-                <button onClick={() => goTo("/novi-oglas")}>➕ Postavi oglas</button>
-                <button onClick={() => goTo("/moji-oglasi")}>📖 Moji oglasi</button>
+                <button onClick={() => goTo("/novi-oglas")}>
+                  ➕ Postavi oglas
+                </button>
+                <button onClick={() => goTo("/moji-oglasi")}>
+                  📖 Moji oglasi
+                </button>
                 <button onClick={() => goTo("/zahtevi")}>📩 Zahtevi</button>
-                <button onClick={() => goTo("/uredi-profil")}>✏️ Uredi profil</button>
+                {user.role === "admin" && (
+                  <button onClick={() => goTo("/admin")}>⚙️ Admin panel</button>
+                )}
+                <button onClick={() => goTo("/uredi-profil")}>
+                  ✏️ Uredi profil
+                </button>
                 <hr />
                 <button onClick={handleLogout}>🚪 Odjavi se</button>
               </div>
@@ -84,7 +80,10 @@ function Navbar() {
             <button className="login-btn" onClick={() => navigate("/login")}>
               Prijava
             </button>
-            <button className="register-btn" onClick={() => navigate("/register")}>
+            <button
+              className="register-btn"
+              onClick={() => navigate("/register")}
+            >
               Registracija
             </button>
           </>

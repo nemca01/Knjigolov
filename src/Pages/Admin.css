@@ -1,0 +1,103 @@
+.admin-page {
+  min-height: 100vh;
+  padding: 50px 20px;
+  background-color: #f2edf8;
+}
+
+.admin-card {
+  max-width: 640px;
+  margin: 0 auto;
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 32px;
+  box-shadow: 0 4px 20px rgba(53, 36, 79, 0.12);
+}
+
+.admin-card h1,
+.admin-card h2,
+.admin-card h3 {
+  color: #35244f;
+}
+
+.admin-card h1 {
+  margin: 0 0 20px;
+}
+
+.admin-card h2 {
+  margin: 0 0 12px;
+}
+
+.admin-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.admin-card label {
+  color: #35244f;
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 8px;
+}
+
+.admin-card input,
+.admin-card select {
+  padding: 11px 12px;
+  border: 1px solid #cfc4de;
+  border-radius: 8px;
+  font-size: 15px;
+  background: #ffffff;
+}
+
+.admin-btn {
+  margin-top: 16px;
+  padding: 13px;
+  border: none;
+  border-radius: 8px;
+  background-color: #49336b;
+  color: white;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.admin-btn:hover:not(:disabled) {
+  background-color: #684a91;
+}
+
+.admin-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.admin-error {
+  background: #fdecea;
+  color: #b3261e;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+
+.admin-success {
+  background: #e8f5e9;
+  color: #1b5e20;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+
+.admin-divider {
+  border: none;
+  border-top: 1px solid #e6dcf2;
+  margin: 28px 0;
+}
+
+.admin-year h3 {
+  margin: 14px 0 6px;
+  font-size: 16px;
+}
+
+.admin-year ul {
+  margin: 0;
+  padding-left: 20px;
+  color: #444444;
+}
