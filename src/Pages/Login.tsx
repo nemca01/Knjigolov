@@ -9,17 +9,23 @@ function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!email || !password) {
       setError("Unesi mejl i lozinku.");
       return;
     }
-    if (login(email, password)) {
+    setError("");
+    setLoading(true);
+    try {
+      await login(email, password);
       navigate("/");
-    } else {
-      setError("Pogrešan mejl ili lozinka.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Došlo je do greške.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -35,7 +41,9 @@ function Login() {
         <label>Lozinka</label>
         <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
 
-        <button type="submit">Prijavi se</button>
+        <button type="submit" disabled={loading}>
+          {loading ? "Prijavljujem..." : "Prijavi se"}
+        </button>
         <p className="auth-switch">
           Nemaš nalog? <Link to="/register">Registruj se</Link>
         </p>
